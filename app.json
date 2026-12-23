@@ -6,9 +6,9 @@
   ],
   "window": {
     "backgroundTextStyle": "dark",
-    "backgroundColor": "#f6f5f3",
+    "backgroundColor": "#f5f4f1",
     "navigationBarBackgroundColor": "#ffffff",
-    "navigationBarTitleText": "附近面馆",
+    "navigationBarTitleText": "附近寻面",
     "navigationBarTextStyle": "black"
   },
   "permission": {
@@ -17,7 +17,8 @@
     }
   },
   "requiredPrivateInfos": [
-    "getLocation"
+    "getLocation",
+    "chooseLocation"
   ],
   "style": "v2",
   "sitemapLocation": "sitemap.json",

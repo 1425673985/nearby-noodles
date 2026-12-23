@@ -1,4 +1,4 @@
-/* pages/rank/rank.wxss · 暖食欲橙 */
+/* pages/rank/rank.wxss · V2.0 四大榜单 */
 .rank-page {
   min-height: 100vh;
   background: var(--bg);
@@ -7,41 +7,89 @@
   box-sizing: border-box;
 }
 
-/* 榜单切换 */
+.rank-header {
+  background: var(--card);
+  padding: 20rpx 28rpx 18rpx;
+  box-shadow: 0 4rpx 18rpx rgba(24, 24, 27, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
 .rank-tabs {
   display: flex;
-  gap: 16rpx;
-  padding: 24rpx 32rpx 8rpx;
+  gap: 12rpx;
 }
 .rk-tab {
-  position: relative;
-  padding: 14rpx 28rpx;
+  flex: 1;
+  height: 68rpx;
+  line-height: 68rpx;
+  text-align: center;
   border-radius: 999rpx;
-  font-size: 28rpx;
-  font-weight: 600;
+  font-size: 26rpx;
+  font-weight: 700;
   color: var(--text-2);
-  background: #ecebe8;
+  background: #f3f2ef;
 }
 .rk-tab.active {
   color: #fff;
-  background: linear-gradient(135deg, #ff8a5c, var(--brand-deep));
-  box-shadow: 0 6rpx 16rpx rgba(255, 107, 53, 0.3);
-}
-.rk-tab.disabled {
-  color: var(--text-3);
-  background: #f0efec;
-}
-.rk-soon {
-  font-size: 18rpx;
-  font-weight: 500;
-  margin-left: 6rpx;
-  color: var(--text-3);
+  background: linear-gradient(135deg, var(--brand-light), var(--brand-deep));
+  box-shadow: 0 6rpx 16rpx rgba(255, 100, 46, 0.28);
 }
 
+/* 品类筛选条 */
+.cat-scroll {
+  margin-top: 16rpx;
+  white-space: nowrap;
+}
+.cat-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12rpx;
+}
+.cat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  height: 52rpx;
+  padding: 0 20rpx;
+  border-radius: 999rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--text-2);
+  background: #f5f4f1;
+}
+.cat-chip.active {
+  color: var(--brand-deep);
+  background: var(--brand-soft);
+  border: 1rpx solid var(--brand-line);
+}
+.cat-chip.is-open-on {
+  color: #fff;
+  background: var(--green);
+}
+.cat-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--green);
+}
+.cat-dot.on {
+  background: #fff;
+}
+
+/* 说明条 */
 .rank-sub {
-  padding: 8rpx 36rpx 16rpx;
-  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 32rpx 12rpx;
+  font-size: 23rpx;
   color: var(--text-3);
+}
+.rank-count {
+  font-weight: 600;
+  color: var(--text-2);
 }
 
 /* 列表 */
@@ -50,14 +98,17 @@
   padding: 0 24rpx;
   box-sizing: border-box;
 }
-.rank-item {
+.rank-card {
+  background: var(--card);
+  border-radius: 26rpx;
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-top {
   display: flex;
   align-items: center;
-  background: var(--card);
-  border-radius: 24rpx;
-  padding: 24rpx 26rpx;
-  margin-bottom: 18rpx;
-  box-shadow: 0 6rpx 20rpx rgba(31, 31, 34, 0.05);
 }
 
 /* 名次 */
@@ -68,20 +119,27 @@
   border-radius: 12rpx;
   text-align: center;
   line-height: 44rpx;
-  font-size: 26rpx;
+  font-size: 25rpx;
   font-weight: 800;
   font-style: italic;
   color: #fff;
   margin-right: 16rpx;
-  background: #c9c7c2;
+}
+.rk-no-1 { background: linear-gradient(135deg, #fcd34d, #d97706); }
+.rk-no-2 { background: linear-gradient(135deg, #d1d5db, #9ca3af); }
+.rk-no-3 { background: linear-gradient(135deg, #f0b48a, #c27843); }
+.rk-no-rest {
+  background: #f3f2ef;
+  color: var(--text-3);
+  font-style: normal;
 }
 
-/* 门店缩略图 */
+/* 门店图 */
 .rk-thumb {
   position: relative;
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 16rpx;
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 18rpx;
   overflow: hidden;
   flex-shrink: 0;
   margin-right: 20rpx;
@@ -99,40 +157,27 @@
   left: 50%;
   top: 56%;
   transform: translate(-50%, -50%);
-  width: 54rpx;
-  height: 30rpx;
+  width: 58rpx;
+  height: 32rpx;
   background: #fff;
-  border-radius: 6rpx 6rpx 30rpx 30rpx;
+  border-radius: 6rpx 6rpx 32rpx 32rpx;
   z-index: 1;
 }
-.rk-thumb-bowl::before {
-  content: '';
+.rk-open-tag {
   position: absolute;
-  top: -5rpx;
-  left: -6rpx;
-  right: -6rpx;
-  height: 10rpx;
-  border-radius: 50%;
-  background: #fff;
-}
-/* 点击放大提示（右下角放大镜） */
-.rk-thumb-zoom {
-  position: absolute;
-  right: 4rpx;
-  bottom: 4rpx;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 3;
-  width: 28rpx;
-  height: 28rpx;
-  border-radius: 50%;
-  background: rgba(0, 0, 0, 0.42) url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='%23ffffff'%3E%3Cpath%20d='M15.5%2014h-.79l-.28-.27a6.5%206.5%200%201%200-.7.7l.27.28v.79l5%204.99L20.49%2019l-4.99-5zm-6%200A4.5%204.5%200%201%201%2014%209.5%204.49%204.49%200%200%201%209.5%2014z'/%3E%3C/svg%3E") center/17rpx no-repeat;
+  text-align: center;
+  font-size: 18rpx;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(22, 163, 74, 0.88);
+  padding: 2rpx 0;
 }
-.rk-no-1 { background: linear-gradient(135deg, #ffcf5c, #f5a623); }
-.rk-no-2 { background: linear-gradient(135deg, #cfd3da, #a7adb6); }
-.rk-no-3 { background: linear-gradient(135deg, #f0b48a, #d98b54); }
-.rk-no-rest {
-  background: transparent;
-  color: var(--text-3);
-  font-size: 32rpx;
+.rk-open-tag.closed {
+  background: rgba(63, 63, 70, 0.86);
 }
 
 /* 信息 */
@@ -141,77 +186,128 @@
   min-width: 0;
 }
 .rk-name {
-  font-size: 32rpx;
-  font-weight: 600;
+  font-size: 31rpx;
+  font-weight: 700;
   color: var(--text-1);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  display: block;
 }
 .rk-meta {
   display: flex;
   align-items: center;
+  gap: 10rpx;
   margin-top: 8rpx;
-  font-size: 24rpx;
-  color: var(--text-3);
+  font-size: 23rpx;
 }
 .rk-cat {
   color: var(--brand-deep);
   background: var(--brand-soft);
-  padding: 2rpx 12rpx;
-  border-radius: 8rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
   font-weight: 600;
+  font-size: 21rpx;
 }
 .rk-star {
-  color: #f5a623;
+  color: var(--gold);
   font-weight: 700;
-  margin-left: 12rpx;
 }
 .rk-cost {
   color: var(--text-2);
-  margin-left: 12rpx;
 }
-.rk-dot { margin: 0 10rpx; }
-.rk-star-num { color: #f5a623; }
+.rk-walk-line {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+}
+.rk-dot { margin: 0 8rpx; }
 
-/* 右侧 */
-.rk-right {
+/* 右侧指标 */
+.rk-metric {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  margin-left: 18rpx;
+  margin-left: 14rpx;
 }
-.rk-dist {
-  display: flex;
-  align-items: baseline;
-}
-.rk-dist-num {
+.rk-num {
   font-size: 36rpx;
   font-weight: 800;
   color: var(--text-1);
+  line-height: 1.1;
 }
-.rk-dist-unit {
+.rk-num.is-brand { color: var(--brand); }
+.rk-num.is-gold { color: var(--gold); }
+.rk-num.is-green { color: var(--green); }
+.rk-unit {
+  font-size: 20rpx;
+  color: var(--text-3);
+  margin-top: 4rpx;
+}
+
+/* 卡片底栏 */
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+  margin-top: 18rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid var(--line);
+}
+.rk-sigs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  overflow: hidden;
+}
+.rk-sig {
+  font-size: 21rpx;
+  color: var(--text-2);
+  background: #f5f4f1;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+  white-space: nowrap;
+}
+.rk-addr-mini {
   font-size: 22rpx;
   color: var(--text-3);
-  margin-left: 4rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.rk-go {
-  margin-top: 10rpx;
+
+.rk-btns {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-shrink: 0;
+}
+.rk-mini-btn {
   font-size: 22rpx;
   font-weight: 600;
-  color: var(--brand);
-  background: var(--brand-soft);
-  border: 1rpx solid var(--brand-line);
-  padding: 4rpx 18rpx;
+  color: var(--text-2);
+  background: #f5f4f1;
+  padding: 8rpx 20rpx;
   border-radius: 999rpx;
+}
+.rk-mini-btn.liked {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+.rk-mini-btn.nav {
+  color: #fff;
+  background: linear-gradient(135deg, var(--brand-light), var(--brand-deep));
 }
 
 .rank-foot {
   text-align: center;
   font-size: 22rpx;
   color: var(--text-3);
-  padding: 16rpx 0 calc(40rpx + env(safe-area-inset-bottom));
+  padding: 16rpx 0 calc(44rpx + env(safe-area-inset-bottom));
 }
 
 /* 空状态 */
@@ -221,50 +317,22 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 80rpx;
+  padding: 0 72rpx;
   text-align: center;
 }
-.bowl {
-  width: 188rpx;
-  height: 100rpx;
-  margin: 0 auto 48rpx;
-  border-radius: 16rpx 16rpx 96rpx 96rpx;
-  position: relative;
-}
-.bowl-empty {
-  background: linear-gradient(180deg, #d8d5d1, #b7b3ad);
-  box-shadow: 0 18rpx 36rpx rgba(31, 31, 34, 0.12);
-}
-.bowl-empty::before {
-  content: '';
-  position: absolute;
-  top: -14rpx;
-  left: -14rpx;
-  right: -14rpx;
-  height: 34rpx;
-  border-radius: 50%;
-  background: #e7e4e0;
-}
 .empty-title {
+  margin-top: 40rpx;
   font-size: 34rpx;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-1);
 }
 .empty-desc {
   font-size: 26rpx;
   color: var(--text-2);
   margin-top: 14rpx;
+  line-height: 1.5;
 }
-.primary-btn {
-  margin-top: 48rpx;
-  width: 420rpx;
-  height: 88rpx;
-  line-height: 88rpx;
-  text-align: center;
-  border-radius: 999rpx;
-  font-size: 30rpx;
-  font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, #ff8a5c, var(--brand-deep));
-  box-shadow: 0 10rpx 24rpx rgba(255, 107, 53, 0.32);
+.empty-btn {
+  margin-top: 44rpx;
+  width: 400rpx;
 }

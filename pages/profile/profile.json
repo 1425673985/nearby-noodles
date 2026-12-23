@@ -1,5 +1,7 @@
 {
   "usingComponents": {},
-  "navigationBarTitleText": "个人信息"
+  "navigationBarTitleText": "我的寻面足迹",
+  "navigationBarBackgroundColor": "#ff642e",
+  "navigationBarTextStyle": "white",
+  "backgroundColor": "#f5f4f1"
 }
-

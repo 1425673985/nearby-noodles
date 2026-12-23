@@ -1,33 +1,190 @@
-<!--pages/profile/profile.wxml-->
-<view class="page">
-  <!-- 品牌头部 -->
-  <view class="brand">
-    <view class="brand-logo">
-      <view class="bowl">
-        <view class="bowl-steam"></view>
-        <view class="bowl-steam s2"></view>
-        <view class="bowl-steam s3"></view>
+<!--pages/profile/profile.wxml · V2.0 寻面足迹与偏好中心-->
+<view class="profile-page">
+
+  <!-- 顶部暖橙品牌与统计看板 -->
+  <view class="hero">
+    <view class="hero-top">
+      <view class="hero-brand">
+        <view class="mini-bowl"></view>
+        <view class="hero-titles">
+          <view class="hero-name">附近寻面 <text class="v2-tag">V2.0.2</text></view>
+          <view class="hero-slogan">走几步，就有一碗热气腾腾的好面</view>
+        </view>
       </view>
     </view>
-    <view class="brand-name">附近面馆</view>
-    <view class="brand-slogan">走几步，就有一碗面</view>
+
+    <!-- 三列数据看板 -->
+    <view class="stats-card">
+      <view class="stat-item">
+        <text class="stat-num">{{stats.favoriteCount}}</text>
+        <text class="stat-label">想吃收藏</text>
+      </view>
+      <view class="stat-div"></view>
+      <view class="stat-item">
+        <text class="stat-num">{{stats.checkinCount}}</text>
+        <text class="stat-label">嗦面打卡</text>
+      </view>
+      <view class="stat-div"></view>
+      <view class="stat-item">
+        <text class="stat-num stat-cat">{{stats.topCategory}}</text>
+        <text class="stat-label">最爱口味</text>
+      </view>
+    </view>
   </view>
 
-  <!-- 信息卡 -->
-  <view class="info-card">
-    <view class="info-row">
-      <text class="row-label">当前版本</text>
-      <text class="row-value">{{versionDisplay}}</text>
-    </view>
-    <view class="info-row">
-      <text class="row-label">地图服务</text>
-      <text class="row-value">腾讯位置服务</text>
-    </view>
-    <view class="info-row no-line">
-      <text class="row-label">搜索范围</text>
-      <text class="row-value">附近 3 公里</text>
-    </view>
-  </view>
+  <view class="content">
+    <!-- 收藏 / 打卡足迹 切换区 -->
+    <view class="section-card">
+      <view class="seg-tabs">
+        <view class="seg-tab {{activeTab === 'favorites' ? 'active' : ''}}" data-tab="favorites" bindtap="switchTab">
+          收藏 ({{favorites.length}})
+        </view>
+        <view class="seg-tab {{activeTab === 'checkins' ? 'active' : ''}}" data-tab="checkins" bindtap="switchTab">
+          打卡 ({{checkins.length}})
+        </view>
+        <view class="seg-tab {{activeTab === 'blocked' ? 'active' : ''}}" data-tab="blocked" bindtap="switchTab">
+          避雷 ({{blocked.length}})
+        </view>
+      </view>
 
-  <view class="footer">用心找面 · 不踩雷</view>
+      <!-- 收藏列表 -->
+      <block wx:if="{{activeTab === 'favorites'}}">
+        <view class="shop-list" wx:if="{{favorites.length}}">
+          <view
+            class="shop-row tap-shrink"
+            wx:for="{{favorites}}"
+            wx:key="id"
+            data-index="{{index}}"
+            bindtap="openFavoriteOnMap"
+          >
+            <view class="shop-main">
+              <view class="shop-title-row">
+                <text class="shop-title">{{item.name}}</text>
+                <text class="shop-cat">{{item.category}}</text>
+              </view>
+              <view class="shop-sub">
+                <text class="sub-star" wx:if="{{item.rating}}">★ {{item.rating}}</text>
+                <text wx:if="{{item.cost}}">¥{{item.cost}}/人</text>
+                <text class="sub-addr">{{item.address}}</text>
+              </view>
+            </view>
+            <view class="shop-ops">
+              <view class="op-btn nav" data-index="{{index}}" catchtap="navigateFavorite">导航</view>
+              <view class="op-btn del" data-index="{{index}}" catchtap="removeFavorite">移除</view>
+            </view>
+          </view>
+        </view>
+        <view class="empty-box" wx:else>
+          <text class="empty-emoji">🍜</text>
+          <text class="empty-text">还没有收藏的面馆，在首页点「收藏」就能存下来</text>
+        </view>
+      </block>
+
+      <!-- 打卡足迹列表 -->
+      <block wx:elif="{{activeTab === 'checkins'}}">
+        <view class="shop-list" wx:if="{{checkins.length}}">
+          <view
+            class="shop-row tap-shrink"
+            wx:for="{{checkins}}"
+            wx:key="checkinId"
+            data-index="{{index}}"
+            bindtap="openCheckinOnMap"
+          >
+            <view class="shop-main">
+              <view class="shop-title-row">
+                <text class="shop-title">{{item.name}}</text>
+                <text class="shop-cat">{{item.category}}</text>
+              </view>
+              <view class="shop-sub">
+                <text class="checkin-time">{{item.timeText}}</text>
+                <text class="sub-addr">{{item.address}}</text>
+              </view>
+            </view>
+            <view class="shop-ops">
+              <view class="op-btn nav" data-index="{{index}}" catchtap="navigateCheckin">导航</view>
+            </view>
+          </view>
+          <view class="clear-link" bindtap="confirmClearCheckins">清空打卡记录</view>
+        </view>
+        <view class="empty-box" wx:else>
+          <text class="empty-emoji">📍</text>
+          <text class="empty-text">还没有打卡记录，去吃碗面点「打卡」记录一下吧</text>
+        </view>
+      </block>
+
+      <!-- 避雷名单 -->
+      <block wx:else>
+        <view class="shop-list" wx:if="{{blocked.length}}">
+          <view class="shop-row" wx:for="{{blocked}}" wx:key="id">
+            <view class="shop-main">
+              <view class="shop-title-row">
+                <text class="shop-title">{{item.name}}</text>
+                <text class="shop-cat">{{item.category}}</text>
+              </view>
+              <view class="shop-sub">
+                <text class="sub-addr">{{item.address}}</text>
+              </view>
+            </view>
+            <view class="shop-ops">
+              <view class="op-btn del" data-index="{{index}}" bindtap="restoreBlocked">恢复推荐</view>
+            </view>
+          </view>
+        </view>
+        <view class="empty-box" wx:else>
+          <text class="empty-emoji">🛡️</text>
+          <text class="empty-text">暂无避雷面馆，首页展开详情可屏蔽不想去的店</text>
+        </view>
+      </block>
+    </view>
+
+    <!-- 寻面偏好设置 -->
+    <view class="section-card">
+      <view class="card-title">寻面偏好设置</view>
+
+      <view class="pref-row">
+        <view class="pref-left">
+          <text class="pref-label">默认搜索范围</text>
+          <text class="pref-desc">影响首页与榜单的周边探索半径</text>
+        </view>
+        <view class="radius-group">
+          <view
+            class="r-pill {{prefs.radius === item.value ? 'active' : ''}}"
+            wx:for="{{radiusOptions}}"
+            wx:key="value"
+            data-val="{{item.value}}"
+            bindtap="selectRadius"
+          >
+            {{item.label}}
+          </view>
+        </view>
+      </view>
+
+      <view class="pref-row no-line">
+        <view class="pref-left">
+          <text class="pref-label">默认仅看营业中</text>
+          <text class="pref-desc">过滤已打烊门店，不跑空</text>
+        </view>
+        <switch checked="{{prefs.onlyOpen}}" color="#ff642e" bindchange="toggleDefaultOnlyOpen" />
+      </view>
+    </view>
+
+    <!-- 应用与数据源信息 -->
+    <view class="section-card">
+      <view class="card-title">关于附近寻面</view>
+      <view class="info-row">
+        <text class="row-label">当前版本</text>
+        <text class="row-value">{{versionDisplay}}</text>
+      </view>
+      <view class="info-row">
+        <text class="row-label">地图数据源</text>
+        <text class="row-value highlight">{{providerName}}</text>
+      </view>
+      <view class="info-row no-line">
+        <text class="row-label">已探索店铺</text>
+        <text class="row-value">{{stats.uniqueShopCount}} 家不同面馆</text>
+      </view>
+    </view>
+
+    <view class="footer">附近寻面 V2.0.2 · 用心找面 · 绝不踩雷</view>
+  </view>
 </view>

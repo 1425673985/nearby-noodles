@@ -1,16 +1,21 @@
-<!--index.wxml-->
+<!--pages/index/index.wxml · V2.0 全屏地图 + 顶部毛玻璃筛选 + 可展开底卡 + 吃面盲盒-->
 <view class="page">
 
   <!-- ① 加载骨架屏 -->
-  <view class="skeleton" wx:if="{{loading}}">
+  <view class="skeleton" wx:if="{{loading && !restaurant}}">
     <view class="sk-map"></view>
+    <view class="sk-top">
+      <view class="sk-search"></view>
+      <view class="sk-chips">
+        <view class="sk-chip"></view>
+        <view class="sk-chip"></view>
+        <view class="sk-chip"></view>
+        <view class="sk-chip"></view>
+      </view>
+    </view>
     <view class="sk-sheet">
       <view class="sk-grip"></view>
       <view class="sk-line sk-title"></view>
-      <view class="sk-tags">
-        <view class="sk-pill"></view>
-        <view class="sk-pill"></view>
-      </view>
       <view class="sk-stat"></view>
       <view class="sk-line sk-addr"></view>
       <view class="sk-actions">
@@ -23,37 +28,41 @@
   <!-- ② 定位授权引导 -->
   <view class="state-screen" wx:elif="{{!hasLocationAuth}}">
     <view class="state-art">
-      <view class="bowl">
-        <view class="bowl-steam"></view>
-        <view class="bowl-steam s2"></view>
-        <view class="bowl-steam s3"></view>
+      <view class="v2-bowl">
+        <view class="v2-steam"></view>
+        <view class="v2-steam s2"></view>
+        <view class="v2-steam s3"></view>
       </view>
     </view>
+    <view class="state-badge">附近寻面 V2.0.2</view>
     <view class="state-title">先开启定位吧</view>
-    <view class="state-desc">授权位置后，帮你找到走几步就能到的那碗面</view>
-    <button class="primary-btn tap-shrink" bindtap="requestLocationAuth">开启定位</button>
+    <view class="state-desc">授权位置后，帮你探索附近口碑最好、走几步就能到的那碗面</view>
+    <button class="v2-primary-btn state-btn tap-shrink" bindtap="requestLocationAuth">开启定位找面</button>
   </view>
 
-  <!-- ③ 错误 / 空状态 -->
-  <view class="state-screen" wx:elif="{{error}}">
+  <!-- ③ 错误 / 空状态（且无任何展示数据时） -->
+  <view class="state-screen" wx:elif="{{error && !restaurant}}">
     <view class="state-art">
-      <view class="bowl bowl-empty"></view>
+      <view class="v2-bowl is-empty"></view>
     </view>
-    <view class="state-title">没找到合适的面馆</view>
+    <view class="state-title">暂时没找到合适的面馆</view>
     <view class="state-desc">{{error}}</view>
-    <button class="primary-btn tap-shrink" bindtap="retryLoad">重新找一找</button>
+    <view class="state-actions">
+      <button class="v2-primary-btn state-btn tap-shrink" bindtap="retryLoad">重新找一找</button>
+      <button class="state-sub-btn tap-shrink" bindtap="chooseSearchLocation">换个地点找面</button>
+    </view>
   </view>
 
-  <!-- ④ 主内容：全屏地图 + 悬浮底卡 -->
+  <!-- ④ 主内容：全屏地图 + 顶部毛玻璃控制栏 + 底部悬浮详情卡 -->
   <block wx:elif="{{restaurant}}">
-    <!-- 全屏地图背景 -->
+    <!-- 全屏实时地图 -->
     <map
       id="restaurantMap"
       class="hero-map"
       longitude="{{mapLongitude}}"
       latitude="{{mapLatitude}}"
       scale="{{mapScale}}"
-      markers="{{restaurant.mapMarkers}}"
+      markers="{{mapMarkers}}"
       polyline="{{polyline}}"
       show-location="true"
       enable-zoom="true"
@@ -64,31 +73,131 @@
       show-compass="false"
       show-scale="false"
       bindtap="onMapTap"
+      bindmarkertap="onMarkerTap"
+      bindcallouttap="onMarkerTap"
       bindregionchange="onMapRegionChange"
       bindscalechange="onMapScaleChange"
     ></map>
 
-    <!-- 悬浮底卡 -->
-    <view class="sheet">
-      <!-- 重新定位（贴在底卡上沿） -->
-      <view class="recenter tap-shrink {{showLocationBtn ? 'show' : ''}}" bindtap="moveToUserLocation">
-        <view class="recenter-icon"></view>
+    <!-- 顶部悬浮毛玻璃搜索与筛选栏 -->
+    <view class="top-overlay">
+      <view class="search-bar">
+        <!-- 选点找面 -->
+        <view class="loc-pill tap-shrink" bindtap="chooseSearchLocation">
+          <view class="loc-dot"></view>
+          <text class="loc-text">{{locationLabel}}</text>
+          <text class="loc-arrow">▾</text>
+        </view>
+
+        <view class="bar-divider"></view>
+
+        <!-- 关键词搜索 -->
+        <view class="search-input-wrap">
+          <input
+            class="search-input"
+            value="{{searchKeyword}}"
+            placeholder="搜牛肉面 / 刀削面 / 拌面..."
+            placeholder-class="search-ph"
+            confirm-type="search"
+            bindinput="onSearchInput"
+            bindconfirm="onSearchConfirm"
+          />
+          <view class="search-clear" wx:if="{{searchKeyword}}" bindtap="clearSearch">✕</view>
+        </view>
+
+        <!-- 我的足迹入口 -->
+        <view class="profile-btn tap-shrink" bindtap="goProfile">
+          <view class="profile-ic"></view>
+          <view class="profile-badge" wx:if="{{favoriteCount > 0}}">{{favoriteCount > 99 ? '99+' : favoriteCount}}</view>
+        </view>
       </view>
 
-      <view class="grip"></view>
+      <!-- 口味筛选胶囊 + 仅营业中 + 盲盒 -->
+      <scroll-view scroll-x="true" enhanced="true" show-scrollbar="false" class="filter-scroll">
+        <view class="filter-row">
+          <view
+            class="f-chip f-chip-open tap-shrink {{onlyOpen ? 'active-green' : ''}}"
+            bindtap="toggleOnlyOpen"
+          >
+            <view class="open-dot {{onlyOpen ? 'on' : ''}}"></view>
+            <text>营业中</text>
+          </view>
 
-      <view class="sheet-body">
-        <!-- 店名 + 拨打 -->
+          <view
+            class="f-chip tap-shrink {{activeCategory === item.key ? 'active' : ''}}"
+            wx:for="{{categories}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            bindtap="selectCategory"
+          >
+            {{item.label}}
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 顶部刷新中轻提示 -->
+    <view class="refresh-pill" wx:if="{{loading}}">
+      <view class="refresh-spin"></view>
+      <text>正在搜寻附近面馆...</text>
+    </view>
+
+    <!-- 悬浮底卡 -->
+    <view class="sheet {{sheetExpanded ? 'is-expanded' : ''}}">
+      <!-- 底卡上沿悬浮控件：左侧「吃面盲盒 + 数量」，右侧「重定位 + 回当前位置」 -->
+      <view class="float-controls">
+        <view class="gacha-pill tap-shrink" bindtap="openGacha">
+          <text class="gacha-emoji">🎲</text>
+          <text class="gacha-text">摇一摇/帮我选</text>
+          <text class="gacha-count" wx:if="{{filteredList.length}}">{{filteredList.length}}家</text>
+        </view>
+
+        <view class="float-right">
+          <view class="mini-circle tap-shrink" wx:if="{{isCustomLocation}}" bindtap="resetToMyLocation">
+            <text class="mini-circle-tx">回我</text>
+          </view>
+          <view class="recenter tap-shrink" bindtap="moveToUserLocation">
+            <view class="recenter-icon"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 拖拽/展开手柄 -->
+      <view class="grip-wrap" bindtap="toggleSheetExpand">
+        <view class="grip"></view>
+      </view>
+
+      <!-- 好友约饭横幅 / 用餐时段场景条 -->
+      <view class="scene-banner is-share" wx:if="{{fromShareShop}}">
+        <text>🤝 好友约你吃这家面馆 · 已为你规划步行路线</text>
+        <text class="scene-action" bindtap="dismissShareBanner">知道了</text>
+      </view>
+      <view class="scene-banner {{mealContext.isLateNight && !onlyOpen ? 'is-night' : ''}}" wx:elif="{{mealContext.badge}}" bindtap="onMealBannerTap">
+        <text class="scene-badge">{{mealContext.badge}}</text>
+        <text class="scene-tip">{{mealContext.tip}}</text>
+      </view>
+
+      <view class="sheet-body" bindtouchstart="onSheetTouchStart" bindtouchend="onSheetTouchEnd">
+        <!-- 店名行 + 推荐分 + 电话 + 分享 -->
         <view class="name-row">
-          <text class="shop-name">{{restaurant.name}}</text>
-          <view class="call-btn tap-shrink" wx:if="{{restaurant.tel}}" bindtap="callShop">
-            <view class="call-icon"></view>
+          <view class="name-left" bindtap="toggleSheetExpand">
+            <text class="shop-name">{{restaurant.name}}</text>
+            <view class="score-pill" wx:if="{{restaurant.score}}">推荐 {{restaurant.score}}</view>
+          </view>
+
+          <view class="name-actions">
+            <view class="icon-circle tap-shrink" wx:if="{{restaurant.tel}}" bindtap="callShop">
+              <view class="ic-call"></view>
+            </view>
+            <button class="icon-circle tap-shrink" open-type="share">
+              <view class="ic-share"></view>
+            </button>
           </view>
         </view>
 
-        <!-- 左图 + 右信息 -->
+        <!-- 左图 + 右信息核心区 -->
         <view class="info-card">
-          <!-- 左：门店图（点击放大） -->
+          <!-- 左：门店图（支持多图预览） -->
           <view class="photo" bindtap="previewPhoto">
             <view class="food-illus">
               <view class="illus-bowl">
@@ -106,44 +215,102 @@
               binderror="onFoodImgError"
             ></image>
             <!-- 推荐理由角标 -->
-            <view class="photo-badge {{restaurant.highlight === 'rating' ? 'is-rating' : 'is-distance'}}" wx:if="{{restaurant.highlight}}">
-              {{restaurant.highlight === 'rating' ? '高分推荐' : '离你最近'}}
+            <view class="photo-badge {{restaurant.highlight === 'rating' ? 'is-rating' : (restaurant.highlight === 'score' ? 'is-score' : 'is-distance')}}" wx:if="{{restaurant.highlightText}}">
+              {{restaurant.highlightText}}
             </view>
-            <view class="photo-open {{restaurant.openClosed ? 'is-closed' : ''}}" wx:if="{{restaurant.openText}}">{{restaurant.openText}}</view>
-            <!-- 点击放大提示 -->
-            <view class="photo-zoom" wx:if="{{!foodImgError}}"></view>
+            <!-- 营业状态 -->
+            <view class="photo-open {{restaurant.openClosed ? 'is-closed' : ''}}" wx:if="{{restaurant.openText}}">
+              {{restaurant.openText}}
+            </view>
+            <!-- 多图张数提示 -->
+            <view class="photo-count" wx:if="{{restaurant.photos && restaurant.photos.length > 1}}">
+              {{restaurant.photos.length}}图
+            </view>
+            <view class="photo-zoom" wx:elif="{{!foodImgError && restaurant.hasRealPhoto}}"></view>
           </view>
 
-          <!-- 右：精简信息 -->
+          <!-- 右：评分 / 招牌 / 步行与骑行时间 -->
           <view class="info">
             <view class="info-line">
+              <text class="i-cat">{{restaurant.category}}</text>
               <text class="i-rating {{restaurant.highlight === 'rating' ? 'hl' : ''}}" wx:if="{{restaurant.rating}}">★ {{restaurant.rating}}</text>
-              <view class="i-sign" wx:if="{{restaurant.signature.length}}">
-                <view class="like-icon"></view>
-                <text>{{restaurant.signature[0]}}</text>
-              </view>
               <text class="i-cost" wx:if="{{restaurant.cost}}">¥{{restaurant.cost}}/人</text>
             </view>
 
-            <view class="walk-big {{restaurant.highlight === 'distance' ? 'hl' : ''}}">
-              <view class="walk-icon"></view>
-              <text class="walk-label">步行约</text>
-              <text class="walk-num">{{restaurant.walkingTime}}</text>
-              <text class="walk-unit">分钟</text>
+            <view class="travel-row">
+              <view class="walk-big {{restaurant.highlight === 'distance' ? 'hl' : ''}}">
+                <view class="walk-icon"></view>
+                <text class="walk-label">{{isRealRoute ? '实测步行' : '步行'}}</text>
+                <text class="walk-num">{{restaurant.walkingTime}}</text>
+                <text class="walk-unit">分钟</text>
+              </view>
             </view>
 
-            <text class="dist-mini">直线 {{restaurant.distance}}m</text>
+            <view class="sub-metrics">
+              <text class="metric-item">骑行约 {{restaurant.cyclingTime}} 分钟</text>
+              <text class="metric-dot">·</text>
+              <text class="metric-item">{{isRealRoute ? '路线' : '距'}} {{restaurant.distanceText}}</text>
+            </view>
           </view>
         </view>
 
-        <!-- 地址 -->
-        <view class="address">
+        <!-- 招牌菜标签（首页精简展示） -->
+        <view class="tags-row" wx:if="{{restaurant.signature && restaurant.signature.length}}">
+          <text class="tag-label">招牌</text>
+          <text class="sig-tag" wx:for="{{restaurant.signature}}" wx:key="*this">{{item}}</text>
+        </view>
+
+        <!-- 地址行（点击可复制） -->
+        <view class="address tap-shrink" bindtap="copyAddress">
           <view class="pin-icon"></view>
           <text class="address-text">{{restaurant.address}}</text>
+          <text class="copy-hint">复制</text>
+        </view>
+
+        <!-- 可展开详情区：营业时间、多图画廊、打卡记录 -->
+        <view class="expand-panel" wx:if="{{sheetExpanded}}">
+          <view class="exp-row" wx:if="{{restaurant.openTime}}">
+            <text class="exp-key">营业时间</text>
+            <text class="exp-val">{{restaurant.openTime}}</text>
+          </view>
+          <view class="exp-row" wx:if="{{checkinCount > 0}}">
+            <text class="exp-key">我的足迹</text>
+            <text class="exp-val exp-brand">已来吃过 {{checkinCount}} 次</text>
+          </view>
+          <scroll-view
+            scroll-x="true"
+            enhanced="true"
+            show-scrollbar="false"
+            class="gallery-scroll"
+            wx:if="{{restaurant.photos && restaurant.photos.length > 1}}"
+          >
+            <view class="gallery-row">
+              <image
+                class="gallery-img"
+                wx:for="{{restaurant.photos}}"
+                wx:key="*this"
+                src="{{item}}"
+                mode="aspectFill"
+                data-url="{{item}}"
+                bindtap="previewGalleryPhoto"
+              ></image>
+            </view>
+          </scroll-view>
+
+          <!-- 不想看（避雷）操作 -->
+          <view class="block-row">
+            <text class="swipe-hint">💡 左右滑动卡片可快速切店</text>
+            <view class="block-btn tap-shrink" bindtap="handleBlockShop">不再推荐这家（避雷）</view>
+          </view>
+        </view>
+
+        <!-- 展开/收起提示 -->
+        <view class="expand-toggle" bindtap="toggleSheetExpand">
+          <text>{{sheetExpanded ? '收起详情 ▴' : '左右滑切店 · 展开详情与避雷 ▾'}}</text>
         </view>
       </view>
 
-      <!-- 操作栏：换一家 / 点赞 / 排行 / 导航 -->
+      <!-- V2.0 操作栏：换一家 / 收藏 / 打卡 / 排行 / 去这里 -->
       <view class="toolbar">
         <view class="tool tap-shrink {{candidates.length <= 1 ? 'is-disabled' : ''}}" bindtap="changeRestaurant">
           <view class="tool-ic ic-change"></view>
@@ -151,18 +318,57 @@
         </view>
         <view class="tool tap-shrink {{liked ? 'is-liked' : ''}}" bindtap="toggleLike">
           <view class="tool-ic ic-like"></view>
-          <text class="tool-tx">{{liked ? '已赞' : '点赞'}}</text>
+          <text class="tool-tx">{{liked ? '已收藏' : '收藏'}}</text>
+        </view>
+        <view class="tool tap-shrink {{checkedToday ? 'is-checked' : ''}}" bindtap="handleCheckin">
+          <view class="tool-ic ic-checkin"></view>
+          <text class="tool-tx">{{checkedToday ? '已打卡' : '打卡'}}</text>
         </view>
         <view class="tool tool-rank tap-shrink" bindtap="goRank">
           <view class="tool-ic ic-rank"></view>
           <text class="tool-tx">排行</text>
         </view>
-        <view class="tool tool-nav tap-shrink" bindtap="openNavigation">
-          <view class="tool-ic ic-nav"></view>
-          <text class="tool-tx">导航</text>
+        <view class="nav-cta tap-shrink" bindtap="openNavigation">
+          <view class="nav-cta-ic"></view>
+          <text class="nav-cta-tx">去这里</text>
         </view>
       </view>
     </view>
   </block>
+
+  <!-- ⑤ 「今天吃哪碗」吃面盲盒抽签弹窗 -->
+  <view class="modal-mask" wx:if="{{showGacha}}" bindtap="closeGacha">
+    <view class="gacha-modal" catchtap="noop">
+      <view class="gacha-header">
+        <text class="gacha-title">🎲 今天吃哪碗</text>
+        <view class="gacha-close" bindtap="closeGacha">✕</view>
+      </view>
+      <view class="gacha-sub">从附近 {{filteredList.length}} 家面馆中随机抽选，专治选择困难</view>
+
+      <view class="gacha-box {{gachaSpinning ? 'is-spinning' : ''}}">
+        <block wx:if="{{gachaResult}}">
+          <view class="gacha-cat">{{gachaResult.category}}</view>
+          <view class="gacha-name">{{gachaResult.name}}</view>
+          <view class="gacha-meta">
+            <text wx:if="{{gachaResult.rating}}">★ {{gachaResult.rating}}</text>
+            <text wx:if="{{gachaResult.cost}}">¥{{gachaResult.cost}}/人</text>
+            <text>步行 {{gachaResult.walkingTime}} 分钟</text>
+          </view>
+        </block>
+        <block wx:else>
+          <view class="gacha-placeholder">点击下方按钮开始抽签</view>
+        </block>
+      </view>
+
+      <view class="gacha-actions">
+        <button class="gacha-btn-sec tap-shrink" bindtap="spinGacha" disabled="{{gachaSpinning}}">
+          {{gachaSpinning ? '抽签中...' : (gachaResult ? '再抽一次' : '开始抽签')}}
+        </button>
+        <button class="v2-primary-btn gacha-btn-pri tap-shrink" wx:if="{{gachaResult && !gachaSpinning}}" bindtap="confirmGacha">
+          就吃这家
+        </button>
+      </view>
+    </view>
+  </view>
 
 </view>
